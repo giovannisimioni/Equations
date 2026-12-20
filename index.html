@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f6fa">
+<title>Equazioni letterali a mente</title>
+<style>
+:root{
+  --paper:#f3f6fa; --grid:#d9e3f0; --ink:#14213d; --soft:#5b6b86; --card:#ffffff;
+  --accent:#c2255c; --accent-bg:#fdeaf1; --btn:#14213d; --btn-t:#f3f6fa; --line:#c5d2e4;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#14231f; --grid:#1d312b; --ink:#eef3ea; --soft:#9fb3a8; --card:#192c26;
+    --accent:#f2d16b; --accent-bg:#2a3a2c; --btn:#eef3ea; --btn-t:#14231f; --line:#35504a;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);
+  font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:flex;flex-direction:column;
+  min-height:100dvh;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+  overscroll-behavior:none;
+}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 6px}
+h1{font:600 1rem/1.2 system-ui,sans-serif;margin:0;letter-spacing:.01em}
+.cnt{color:var(--soft);font-size:.9rem}
+.levels{display:flex;gap:6px;margin:6px 18px 0;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:4px}
+.levels button{flex:1;border:0;background:transparent;color:var(--soft);font:600 .92rem system-ui,sans-serif;padding:10px 4px;border-radius:9px;min-height:44px}
+.levels button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:14px 16px;gap:16px;min-height:0}
+.ask{color:var(--soft);font-size:.95rem;margin:0 4px}
+.eq,.sol{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:20px 16px;
+  font-family:"Cambria Math","STIX Two Math",Cambria,Georgia,"Times New Roman",serif}
+.eq{font-size:clamp(1.45rem,6.4vw,2rem);line-height:2.1;overflow-wrap:anywhere}
+.t{white-space:nowrap}
+.eq .eqs{margin:0 .35em}
+i{font-style:italic}
+sup{font-size:.62em;line-height:0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;line-height:1.25}
+.fr>span:first-child{border-bottom:.07em solid currentColor;padding:0 .25em .08em}
+.fr>span:last-child{padding:.08em .25em 0}
+.sol{border-color:var(--accent);background:var(--accent-bg);font-size:clamp(1.35rem,5.8vw,1.8rem);line-height:2;
+  animation:pop .22s ease-out}
+.sol[hidden]{display:none}
+.step{color:var(--soft);font-size:.82em}
+.cond{font:.8rem/1.4 system-ui,sans-serif;color:var(--soft);margin-top:6px}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sol{animation:none}}
+footer{padding:8px 16px 18px}
+.go{width:100%;min-height:58px;border:0;border-radius:14px;background:var(--btn);color:var(--btn-t);font:700 1.1rem system-ui,sans-serif}
+.go:active{transform:scale(.985)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Equazioni letterali a mente</h1>
+  <span class="cnt" id="cnt">Fatti: 0</span>
+</header>
+<div class="levels" role="group" aria-label="Livello">
+  <button data-l="1" aria-pressed="true">Facile</button>
+  <button data-l="2" aria-pressed="false">Medio</button>
+  <button data-l="3" aria-pressed="false">Difficile</button>
+</div>
+<main>
+  <p class="ask">Risolvi in <i>x</i>, a mente:</p>
+  <div class="eq" id="eq" aria-live="polite"></div>
+  <div class="sol" id="sol" hidden></div>
+</main>
+<footer><button class="go" id="go">Mostra soluzione</button></footer>
+
+<script>
+/*LOGIC*/
+const V=['x','a','b','c'];
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const R=(n,d=1)=>{if(d<0){n=-n;d=-d}const g=gcd(n,d)||1;return[n/g,d/g]};
+const radd=(a,b)=>R(a[0]*b[1]+b[0]*a[1],a[1]*b[1]);
+const rmul=(a,b)=>R(a[0]*b[0],a[1]*b[1]);
+const ex=k=>k.split(',').map(Number);
+function padd(p,q,s=1){const r={...p};for(const k in q){const v=rmul(q[k],[s,1]);r[k]=r[k]?radd(r[k],v):v;if(!r[k][0])delete r[k]}return r}
+function pmul(p,q){const r={};for(const a in p)for(const b in q){const ea=ex(a),eb=ex(b);const k=ea.map((e,i)=>e+eb[i]).join(',');const v=rmul(p[a],q[b]);r[k]=r[k]?radd(r[k],v):v;if(!r[k][0])delete r[k]}return r}
+const pc=(n,d=1)=>n?{'0,0,0,0':R(n,d)}:{};
+const pv=i=>{const e=[0,0,0,0];e[i]=1;return{[e.join(',')]:[1,1]}};
+const rnd=n=>Math.floor(Math.random()*n), pick=a=>a[rnd(a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const ORD=[1,2,3,0];
+const L=i=>'<i>'+V[i]+'</i>';
+const fr=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const sup=(s,e)=>e>1?s+'<sup>'+e+'</sup>':s;
+function monoH(e){let s='';for(const i of ORD)if(e[i])s+=sup(L(i),e[i]);return s}
+function termH(c,e){const m=monoH(e),n=Math.abs(c[0]);const t=(n===1&&m)?m:n+m;return c[1]===1?t:fr(t,c[1])}
+function ord(p){return Object.keys(p).sort((k1,k2)=>{const a=ex(k1),b=ex(k2);const da=a.reduce((s,v)=>s+v),db=b.reduce((s,v)=>s+v);if(da!==db)return db-da;for(const i of ORD)if(a[i]!==b[i])return b[i]-a[i];return 0})}
+function polyH(p){return ord(p).map((k,i)=>{const c=p[k];const sg=c[0]<0;return(i?(sg?' − ':' + '):(sg?'−':''))+termH(c,ex(k))}).join('')}
+function polyF(p){
+  const ks=ord(p);if(ks.length<2)return polyH(p);
+  let g=0;const mn=[99,99,99,99];
+  for(const k of ks){g=gcd(g,p[k][0]);ex(k).forEach((v,i)=>mn[i]=Math.min(mn[i],v))}
+  if(g===1&&mn.every(v=>!v))return polyH(p);
+  const lead=p[ks[0]][0]<0?-1:1,rest={};
+  for(const k of ks)rest[ex(k).map((v,i)=>v-mn[i]).join(',')]=R(p[k][0]*lead/g,1);
+  return(lead<0?'−':'')+(g>1?g:'')+monoH(mn)+'('+polyH(rest)+')';
+}
+const neg=p=>padd({},p,-1);
+function tryGen(lv){
+  const np=lv===1?2:pick([2,3]);
+  const P=[...Array(np)].map((_,i)=>i+1);
+  const lp=()=>pick(P), oth=a=>pick(P.filter(v=>v!==a));
+  const mt=(n,d,idx)=>{const e=[0,0,0,0];idx.forEach(i=>e[i]++);return{h:termH([n,d],e),p:{[e.join(',')]:R(n,d)}}};
+  const sy=ex_=>{if(rnd(10)<3){const n=1+rnd(4);return{h:''+n,p:pc(n)}}const q=pick(P.filter(v=>v!==ex_));return{h:L(q),p:pv(q)}};
+  const sg=()=>pick([1,-1]), op=s=>s<0?'−':'+';
+  const inner=(base,s,q)=>({h:`(${base.h} ${op(s)} ${q.h})`,p:padd(base.p,q.p,s)});
+  const X={h:L(0),p:pv(0)};
+  const pool1=[
+    ()=>mt(1+rnd(3),1,[0]), ()=>mt(1+rnd(3),1,[lp()]),
+    ()=>mt(1+rnd(2),1,[0,lp()]),
+    ()=>{const p=lp();return mt(1,1,[p,oth(p)])},
+    ()=>mt(1+rnd(4),1,[])
+  ];
+  const FR=[[1,2],[1,3],[2,3],[3,2],[1,4],[3,4],[5,2]];
+  const pool2=[
+    ()=>{const f=pick(FR);return mt(f[0],f[1],[pick([0,lp()])])},
+    ()=>{const f=pick(FR);return mt(f[0],f[1],[0,lp()])},
+    ()=>{const p=lp(),s=sg(),c=pick([1,1,2,3]),i=inner(X,s,sy(0));return{h:(c>1?c:'')+L(p)+i.h,p:pmul(pmul(pc(c),pv(p)),i.p)}},
+    ()=>{const p=lp(),s=sg(),c=pick([1,1,2]),i=inner({h:L(p),p:pv(p)},s,sy(p));return{h:(c>1?c:'')+L(0)+i.h,p:pmul(pmul(pc(c),pv(0)),i.p)}},
+    ()=>{const p=lp(),s=sg(),i=inner({h:L(p),p:pv(p)},s,{h:L(oth(p)),p:pv(oth(p))});return{h:i.h+L(0),p:pmul(i.p,pv(0))}},
+    ()=>{const c=pick([2,3]),s=sg(),i=inner(X,s,sy(0));return{h:c+i.h,p:pmul(pc(c),i.p)}},
+    ()=>{const d=pick([2,3,4]),s=sg(),q=sy(0);return{h:fr(`${L(0)} ${op(s)} ${q.h}`,d),p:pmul(padd(pv(0),q.p,s),pc(1,d))}}
+  ];
+  const sq=(s)=>{const q=sy(0),i=inner(X,s,q);return{h:i.h+'<sup>2</sup>',p:pmul(i.p,i.p)}};
+  const Qs=[
+    ()=>sq(1),()=>sq(-1),
+    ()=>{const q=sy(0);return{h:`(${L(0)} + ${q.h})(${L(0)} − ${q.h})`,p:pmul(padd(pv(0),q.p),padd(pv(0),q.p,-1))}},
+    ()=>{const q=sy(0),r=sy(0),s=sg();return{h:`(${L(0)} + ${q.h})(${L(0)} ${op(s)} ${r.h})`,p:pmul(padd(pv(0),q.p),padd(pv(0),r.p,s))}},
+    ()=>{const q=sy(0);return{h:`${L(0)}(${L(0)} + ${q.h})`,p:pmul(pv(0),padd(pv(0),q.p))}},
+    ()=>({h:sup(L(0),2),p:pmul(pv(0),pv(0))})
+  ];
+  const pool3=[
+    ()=>{const p=lp(),q=oth(p),s=sg(),a={h:L(p),p:pv(p)},b={h:L(q),p:pv(q)},i=inner(a,s,b);return{h:i.h+'<sup>2</sup>',p:pmul(i.p,i.p)}},
+    ()=>{const p=lp(),q=oth(p),a=padd(pv(p),pv(q)),b=padd(pv(p),pv(q),-1);return{h:`(${L(p)} + ${L(q)})(${L(p)} − ${L(q)})`,p:pmul(a,b)}}
+  ];
+  const pool=lv===1?pool1:lv===2?pool1.concat(pool2):pool1.concat(pool2,pool2,pool3);
+  let nl=2+rnd(2),nr=2+rnd(2);const Lt=[],Rt=[];
+  if(lv===3){
+    const qi=shuffle([0,1,2,3,4,5]),s=rnd(4)?1:-1;
+    Lt.push({s,t:Qs[qi[0]]()});Rt.push({s,t:Qs[qi[1]]()});nl=1+rnd(2);nr=1+rnd(2);
+  }
+  const fill=(arr,n)=>{while(arr.length<n)arr.push({s:rnd(3)?1:-1,t:pick(pool)()})};
+  fill(Lt,nl+(lv===3?1:0));fill(Rt,nr+(lv===3?1:0));
+  const Ls=shuffle(Lt),Rs=shuffle(Rt);
+  const sum=ts=>ts.reduce((a,o)=>padd(a,o.t.p,o.s),{});
+  const T=padd(sum(Ls),sum(Rs),-1);
+  let A={},B={};
+  for(const k in T){const e=ex(k);if(e[0]>=2)return null;if(e[0]===1){e[0]=0;A[e.join(',')]=T[k]}else B[k]=T[k]}
+  if(!Object.keys(A).length||!Object.keys(B).length)return null;
+  let N=neg(B),D=A;
+  let m=1;for(const q of [N,D])for(const k in q){const d=q[k][1];m=m/gcd(m,d)*d}
+  const sc=q=>{const r={};for(const k in q)r[k]=R(q[k][0]*m/q[k][1],1);return r};
+  N=sc(N);D=sc(D);
+  let g=0;for(const q of [N,D])for(const k in q)g=gcd(g,q[k][0]);
+  const dv=q=>{const r={};for(const k in q)r[k]=R(q[k][0]/g,1);return r};
+  N=dv(N);D=dv(D);
+  if(D[ord(D)[0]][0]<0){N=neg(N);D=neg(D)}
+  const kn=Object.keys(N),kd=Object.keys(D);
+  if(kd.length>4||kn.length>5)return null;
+  if([...kn,...kd].some(k=>Math.abs((N[k]||D[k])[0])>30))return null;
+  const dLetters=kd.some(k=>ex(k).some(v=>v));
+  if(lv>=2&&!dLetters)return null;
+  for(const i of [1,2,3])if(kn.every(k=>ex(k)[i]>0)&&kd.every(k=>ex(k)[i]>0))return null;
+  const side=ts=>ts.map((o,i)=>`<span class="t">${i?(o.s<0?'− ':'+ '):(o.s<0?'−':'')}${o.t.h}</span>`).join(' ');
+  return{eq:side(Ls)+' <span class="t eqs">=</span> '+side(Rs),N,D,dLetters,Lp:sum(Ls),Rp:sum(Rs)};
+}
+function gen(lv){for(let i=0;i<3000;i++){const r=tryGen(lv);if(r)return r}return null}
+function solHTML(r){
+  const{N,D}=r;const kD=ord(D);
+  const one=kD.length===1&&kD[0]==='0,0,0,0'&&D[kD[0]][0]===1;
+  const sN=N[ord(N)[0]][0]<0, Nd=sN?neg(N):N;
+  const dPar=ord(D).length>1?'('+polyH(D)+')':polyH(D);
+  const step=one?'':`<div class="step">raccogli: ${dPar}<i>x</i> = ${polyF(N)}</div>`;
+  const res=one?polyF(N):(sN?'−':'')+fr(polyF(Nd),polyF(D));
+  const cond=r.dLetters?`<div class="cond">valida se il denominatore è diverso da 0</div>`:'';
+  return step+`<div><i>x</i> = ${res}</div>`+cond;
+}
+/*END*/
+
+/* ---- interfaccia ---- */
+if(typeof document!=='undefined'){
+  let level=1,done=0,cur=null,shown=false;
+  const $=id=>document.getElementById(id);
+  try{const s=+localStorage.getItem('eqlev');if(s>=1&&s<=3)level=s}catch(e){}
+  function next(){
+    cur=gen(level);shown=false;
+    $('eq').innerHTML=cur.eq;$('sol').hidden=true;$('go').textContent='Mostra soluzione';
+  }
+  function setLevel(l){
+    level=l;try{localStorage.setItem('eqlev',l)}catch(e){}
+    document.querySelectorAll('.levels button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===l));
+    next();
+  }
+  $('go').onclick=()=>{
+    if(!shown){$('sol').innerHTML=solHTML(cur);$('sol').hidden=false;shown=true;$('go').textContent='Prossima equazione';}
+    else{done++;$('cnt').textContent='Fatti: '+done;next()}
+  };
+  document.querySelectorAll('.levels button').forEach(b=>b.onclick=()=>setLevel(+b.dataset.l));
+  setLevel(level);
+}
+</script>
+</body>
+</html>
